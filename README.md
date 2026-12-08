@@ -2,7 +2,7 @@
 
 Count CSV join rows before a many-to-many merge eats your memory.
 
-[![Tests](https://github.com/anishpentyala/joinforecast/actions/workflows/tests.yml/badge.svg)](https://github.com/anishpentyala/joinforecast/actions)
+[![Tests](https://github.com/zq9hlt0/joinforecast/actions/workflows/tests.yml/badge.svg)](https://github.com/zq9hlt0/joinforecast/actions)
 
 ## Quickstart
 
@@ -38,7 +38,7 @@ It uses only Python's standard library. Python 3.9 or later is required.
 ## Install from source
 
 ```sh
-git clone https://github.com/anishpentyala/joinforecast.git
+git clone https://github.com/zq9hlt0/joinforecast.git
 cd joinforecast
 python -m pip install .
 ```

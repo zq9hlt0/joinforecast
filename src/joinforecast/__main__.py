@@ -6,6 +6,7 @@ import sys
 from contextlib import ExitStack
 
 from . import InputError, __version__, forecast, read_csv
+from .compare import compare
 
 
 def _write_text(stream, text):
@@ -74,6 +75,11 @@ def _main(argv=None):
         help="Per-file UTF-8 payload bytes across distinct normalized keys; not a RAM cap",
     )
     parser.add_argument("--top", type=int, default=10)
+    parser.add_argument("--baseline-left", help="Baseline left CSV; requires --baseline-right")
+    parser.add_argument("--baseline-right", help="Baseline right CSV; requires --baseline-left")
+    parser.add_argument(
+        "--comparison-top", type=int, help="Show N changed keys in comparison; discloses values"
+    )
     parser.add_argument(
         "--unmatched-top",
         type=int,
@@ -95,6 +101,13 @@ def _main(argv=None):
             max_keys=args.max_keys,
             max_key_bytes=args.max_key_bytes,
         )
+        if (args.baseline_left is None) != (args.baseline_right is None):
+            raise InputError("Use --baseline-left and --baseline-right together")
+        if args.comparison_top is not None:
+            if args.baseline_left is None:
+                raise InputError("--comparison-top requires both baseline CSVs")
+            if args.comparison_top < 0:
+                raise InputError("--comparison-top must be nonnegative")
         if args.temp_dir is not None and args.storage != "sqlite":
             raise InputError("--temp-dir requires --storage sqlite")
         with ExitStack() as stack:
@@ -127,6 +140,17 @@ def _main(argv=None):
                 require_match=args.require_match,
                 unmatched_top=args.unmatched_top,
             )
+            if args.baseline_left is not None:
+                baseline_left = load(args.baseline_left, args.left_key)
+                baseline_right = load(args.baseline_right, args.right_key or args.left_key)
+                result["comparison"] = compare(
+                    baseline_left,
+                    baseline_right,
+                    left,
+                    right,
+                    nulls=args.nulls,
+                    top=args.comparison_top or 0,
+                )
         result["csv_null_values"] = list(options["null_values"])
         result["delimiter"] = args.delimiter
     except InputError as error:

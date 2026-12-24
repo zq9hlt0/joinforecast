@@ -62,6 +62,52 @@ still complete, machine-readable JSON.
 Without contracts, a valid forecast exits 0, even when it finds duplicates.
 This is a preflight, not a declaration that a join is safe for your analysis.
 
+## Compare two join forecasts (source only)
+
+A stable total can hide a change in which keys produce the rows. To compare
+an old pair of CSVs with the proposed pair, pass both baseline files. Inputs
+use the same key columns, delimiter, null values, null policy and per-file
+limits. The two positional files remain the candidate pair.
+
+```sh
+joinforecast examples/drift/candidate-left.csv examples/drift/candidate-right.csv \
+  --baseline-left examples/drift/baseline-left.csv \
+  --baseline-right examples/drift/baseline-right.csv \
+  --left-key id --top 0 --comparison-top 2
+```
+
+In this example both pairs produce **12 inner rows**, but key `old` accounts
+for all 12 on the baseline and key `new` accounts for all 12 on the candidate.
+The inner-join comparison is `baseline: 12, candidate: 12, net: 0,
+increase: 12, decrease: 12`. The report does the same for both outer sides,
+full, and both anti-joins. `increase` and `decrease` are nonnegative sums of
+per-key row-count changes before they offset each other; `net` is their
+signed difference. These are contributions to predicted sizes, not counts
+of individual rows retained, removed or added. Non-key columns are ignored.
+Different key frequencies can also produce the same contribution, such as
+`1 × 4` becoming `2 × 2`; the frequency-change count includes this, while the
+contribution-change count and top changes do not.
+
+The optional `--comparison-top N` ranks changed groups by their largest
+absolute delta across the six reported join types, breaking ties by first
+appearance in baseline left, baseline right, candidate left, then candidate
+right. It shows actual key values and both pairs of frequencies; key values
+may be sensitive. By default the comparison lists no key values. Use `--top 0`
+and omit `--unmatched-top` if you also want to suppress key values in the
+ordinary candidate report. Do not assume the totals are anonymous.
+
+Candidate contracts and exit status still apply only to the candidate pair;
+change itself does not cause exit 1. If either baseline file is invalid the
+command exits 2 without a JSON forecast, even if the candidate is valid. With
+no baseline options the normal report is unchanged. Memory mode holds four
+profiles; `--storage sqlite` keeps all four key indexes on temporary disk
+and comparison streams over them without building a union or a join.
+
+In Python, import `compare` from `joinforecast.compare` and pass four stable,
+open `Profile` objects in baseline-left, baseline-right, candidate-left,
+candidate-right order. Set `nulls="match"` or `top=N` explicitly as needed.
+This source-only option is not part of the published 0.2.3 package.
+
 ## Specify the key and null semantics
 
 ```sh

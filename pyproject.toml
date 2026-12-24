@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 readme = "README.md"
 name = "joinforecast"
-version = "0.2.3"
+dynamic = ["version"]
 description = "Offline, exact CSV equality-join row-count preflight"
 requires-python = ">=3.9"
 license = "MIT"
@@ -21,6 +21,9 @@ Issues = "https://github.com/zq9hlt0/joinforecast/issues"
 
 [project.scripts]
 joinforecast = "joinforecast.__main__:cli"
+
+[tool.setuptools.dynamic]
+version = {attr = "joinforecast.__version__"}
 
 [tool.setuptools.packages.find]
 where = ["src"]

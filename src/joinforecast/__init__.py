@@ -5,11 +5,11 @@ import heapq
 import os
 import stat
 from collections import Counter
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
-__version__ = "0.2.2"
+__version__ = "0.2.3"
 
 
 class InputError(ValueError):
@@ -143,15 +143,18 @@ def _read_csv(
 def _profile_shape(profile):
     if (
         not isinstance(profile, Profile)
+        or not isinstance(profile.counts, Mapping)
+        or not isinstance(profile.columns, Sequence)
+        or isinstance(profile.columns, (str, bytes, bytearray))
         or not profile.columns
-        or len(set(profile.columns)) != len(profile.columns)
         or any(not isinstance(name, str) or not name for name in profile.columns)
+        or len(set(profile.columns)) != len(profile.columns)
         or any(
             isinstance(n, bool) or not isinstance(n, int) or n < 0
             for n in (profile.rows, profile.null_rows)
         )
     ):
-        raise InputError("Expected a Profile with key columns")
+        raise InputError("Expected a Profile with a frequency mapping and distinct key columns")
 
 
 def _validated_items(profile):

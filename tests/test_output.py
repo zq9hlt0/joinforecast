@@ -8,6 +8,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
+from joinforecast import __version__
 from joinforecast.__main__ import cli, main
 
 
@@ -101,7 +102,7 @@ class OutputTests(unittest.TestCase):
                 with patch("sys.stdout", None), patch("sys.stderr", err):
                     self.assertEqual(main(args), 2)
                 self.assertNotIn("usage:", err.getvalue())
-                self.assertNotIn("0.2.2", err.getvalue())
+                self.assertNotIn(__version__, err.getvalue())
 
     def test_cli_prevents_shutdown_retry_only_for_failing_stream(self):
         class Flush(io.StringIO):

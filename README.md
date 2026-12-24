@@ -188,6 +188,11 @@ report = forecast(left, right, nulls='never', expectation='many-to-one')
 print(report['predicted_rows']['left'])
 ```
 
+If you construct a `Profile` yourself, pass a mapping of key tuples to row
+counts and a sequence of distinct column names (such as a list or tuple). A
+single string is not a column sequence. `forecast` rejects a malformed profile
+with `InputError` rather than reporting inferred columns.
+
 Input files are read only. There is no network code or telemetry.
 The opt-in SQLite backend writes key frequencies to temporary disk as described above. Reports include
 actual key values in `top_contributors`; treat redirected JSON as sensitive when

@@ -42,8 +42,14 @@ def _inner_delta_explanation(counts, key, arity, nulls):
 
 
 def compare(
-    baseline_left, baseline_right, candidate_left, candidate_right, *,
-    nulls="never", top=0, explain_inner_key=None
+    baseline_left,
+    baseline_right,
+    candidate_left,
+    candidate_right,
+    *,
+    nulls="never",
+    top=0,
+    explain_inner_key=None,
 ):
     """Compare per-key output contributions of two pairs of open, stable Profiles.
 

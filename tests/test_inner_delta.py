@@ -47,7 +47,9 @@ class InnerDeltaTests(unittest.TestCase):
             self.assertEqual(result, legacy)
             self.assertEqual(result["joins"]["inner"]["net"], expected["net_inner_rows"])
             if candidate != baseline:
-                self.assertEqual(result["top_changes"][0]["net"]["inner"], expected["net_inner_rows"])
+                self.assertEqual(
+                    result["top_changes"][0]["net"]["inner"], expected["net_inner_rows"]
+                )
 
     def test_exact_selection_with_other_keys_and_zero_net(self):
         wanted, other = ("001", " synthetic"), ("1", "synthetic")
@@ -55,17 +57,28 @@ class InnerDeltaTests(unittest.TestCase):
         for target_count, other_count, names in zip(
             (2, 6, 3, 4), (2, 3, 7, 8), (("a", "b"), ("x", "y")) * 2
         ):
-            inputs.append(Profile({wanted: target_count, other: other_count},
-                                  target_count + other_count, 0, names))
+            inputs.append(
+                Profile(
+                    {wanted: target_count, other: other_count}, target_count + other_count, 0, names
+                )
+            )
         report = compare(*inputs, top=1, explain_inner_key=list(wanted))
         self.assertEqual(report["top_changes"][0]["key"], list(other))
         self.assertEqual(report["joins"]["inner"]["net"], 50)
         row = report["inner_delta_explanation"]
         self.assertEqual(row["key"], list(wanted))
-        self.assertEqual([row[name] for name in ("left_change_at_baseline_right",
-                                                "right_change_at_baseline_left",
-                                                "joint_interaction", "net_inner_rows")],
-                         [6, -4, -2, 0])
+        self.assertEqual(
+            [
+                row[name]
+                for name in (
+                    "left_change_at_baseline_right",
+                    "right_change_at_baseline_left",
+                    "joint_interaction",
+                    "net_inner_rows",
+                )
+            ],
+            [6, -4, -2, 0],
+        )
 
     def test_composite_null_policy_and_large_exact_counts(self):
         key = (None, "synthetic")
@@ -92,10 +105,20 @@ class InnerDeltaTests(unittest.TestCase):
 
     def test_cli_opt_in_and_sqlite_parity(self):
         root = Path(__file__).resolve().parents[1] / "examples" / "drift"
-        args = [str(root / "candidate-left.csv"), str(root / "candidate-right.csv"),
-                "--left-key", "id", "--top", "0"]
-        baselines = ["--baseline-left", str(root / "baseline-left.csv"),
-                     "--baseline-right", str(root / "baseline-right.csv")]
+        args = [
+            str(root / "candidate-left.csv"),
+            str(root / "candidate-right.csv"),
+            "--left-key",
+            "id",
+            "--top",
+            "0",
+        ]
+        baselines = [
+            "--baseline-left",
+            str(root / "baseline-left.csv"),
+            "--baseline-right",
+            str(root / "baseline-right.csv"),
+        ]
         selector = ["--explain-inner-key", '["old"]']
 
         def run(arguments):
@@ -106,21 +129,35 @@ class InnerDeltaTests(unittest.TestCase):
 
         code, result, err = run(args + baselines + selector)
         self.assertEqual((code, err), (0, ""))
-        self.assertEqual((code, result, err),
-                         run(args + baselines + selector + ["--storage", "sqlite"]))
+        self.assertEqual(
+            (code, result, err), run(args + baselines + selector + ["--storage", "sqlite"])
+        )
         response = json.loads(result)
         row = response["comparison"].pop("inner_delta_explanation")
         self.assertEqual(row["key"], ["old"])
-        self.assertEqual([row[name] for name in ("left_change_at_baseline_right",
-                                                "right_change_at_baseline_left",
-                                                "joint_interaction", "net_inner_rows")],
-                         [-12, -12, 12, -12])
+        self.assertEqual(
+            [
+                row[name]
+                for name in (
+                    "left_change_at_baseline_right",
+                    "right_change_at_baseline_left",
+                    "joint_interaction",
+                    "net_inner_rows",
+                )
+            ],
+            [-12, -12, 12, -12],
+        )
         self.assertEqual(response, json.loads(run(args + baselines)[1]))
-        for flags in (selector, baselines + selector * 2,
-                      baselines + [selector[0], "null"], baselines + [selector[0], "[]"],
-                      baselines + [selector[0], "[NaN]"], baselines + [selector[0], "["],
-                      baselines + [selector[0], '["missing"]'],
-                      baselines + [selector[0], "[null]"]):
+        for flags in (
+            selector,
+            baselines + selector * 2,
+            baselines + [selector[0], "null"],
+            baselines + [selector[0], "[]"],
+            baselines + [selector[0], "[NaN]"],
+            baselines + [selector[0], "["],
+            baselines + [selector[0], '["missing"]'],
+            baselines + [selector[0], "[null]"],
+        ):
             failed, output, message = run(args + flags)
             self.assertEqual((failed, output), (2, ""))
             self.assertTrue(message.startswith("joinforecast: "))

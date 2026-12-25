@@ -14,13 +14,43 @@ def _contributions(left, right, joinable):
     return 0, left, right, left + right, left, right
 
 
+def _inner_delta_explanation(counts, key, arity, nulls):
+    if (
+        not isinstance(key, (list, tuple))
+        or len(key) != arity
+        or any(value is not None and not isinstance(value, str) for value in key)
+    ):
+        raise InputError("Inner delta key needs one string or null per key column")
+    key = tuple(key)
+    if nulls == "never" and None in key:
+        raise InputError("Inner delta key cannot match under the selected null policy")
+    bl, br, cl, cr = (mapping.get(key, 0) for mapping in counts)
+    baseline = _contributions(bl, br, True)[0]
+    candidate = _contributions(cl, cr, True)[0]
+    if not (baseline or candidate):
+        raise InputError("Inner delta key must match in at least one snapshot")
+    dl, dr = cl - bl, cr - br
+    return {
+        "key": list(key),
+        "baseline": {"left_count": bl, "right_count": br, "inner_rows": baseline},
+        "candidate": {"left_count": cl, "right_count": cr, "inner_rows": candidate},
+        "left_change_at_baseline_right": dl * br,
+        "right_change_at_baseline_left": dr * bl,
+        "joint_interaction": dl * dr,
+        "net_inner_rows": candidate - baseline,
+    }
+
+
 def compare(
-    baseline_left, baseline_right, candidate_left, candidate_right, *, nulls="never", top=0
+    baseline_left, baseline_right, candidate_left, candidate_right, *,
+    nulls="never", top=0, explain_inner_key=None
 ):
     """Compare per-key output contributions of two pairs of open, stable Profiles.
 
     Positive and negative changes are summed separately, before cancellation
     across key groups. ``top`` opts in to disclosure of actual key values.
+    ``explain_inner_key`` opts in to one baseline-anchored arithmetic breakdown
+    of inner rows for an exact normalized key that matches in either snapshot.
     """
     if nulls not in ("never", "match"):
         raise InputError("nulls must be never or match")
@@ -39,6 +69,11 @@ def compare(
             pass
 
     counts = [profile.counts for profile in profiles]
+    explanation = None
+    if explain_inner_key is not None:
+        explanation = _inner_delta_explanation(
+            counts, explain_inner_key, len(baseline_left.columns), nulls
+        )
     totals = {
         name: {"baseline": 0, "candidate": 0, "net": 0, "increase": 0, "decrease": 0}
         for name in _JOIN_TYPES
@@ -73,7 +108,7 @@ def compare(
                         heapq.heapreplace(heap, entry)
             ordinal += 1
 
-    return {
+    report = {
         "nulls": nulls,
         "left_key_columns": list(baseline_left.columns),
         "right_key_columns": list(baseline_right.columns),
@@ -90,3 +125,6 @@ def compare(
             for _, _, key, (bl, br, cl, cr), net in sorted(heap, reverse=True)
         ],
     }
+    if explanation is not None:
+        report["inner_delta_explanation"] = explanation
+    return report

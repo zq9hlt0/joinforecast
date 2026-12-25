@@ -108,6 +108,40 @@ open `Profile` objects in baseline-left, baseline-right, candidate-left,
 candidate-right order. Set `nulls="match"` or `top=N` explicitly as needed.
 This source-only option is not part of the published 0.2.3 package.
 
+### Explain the inner-row change for one key
+
+```sh
+joinforecast examples/drift/candidate-left.csv examples/drift/candidate-right.csv \
+  --baseline-left examples/drift/baseline-left.csv \
+  --baseline-right examples/drift/baseline-right.csv \
+  --left-key id --top 0 --explain-inner-key '["old"]'
+```
+
+`comparison.inner_delta_explanation` reports the before and after counts,
+the number of predicted inner rows, and three signed terms. If the baseline
+counts are `L0` and `R0`, and the candidate counts are `L1` and `R1`:
+
+| Term | Row delta |
+| --- | --- |
+| `left_change_at_baseline_right` | `(L1 - L0) * R0` |
+| `right_change_at_baseline_left` | `(R1 - R0) * L0` |
+| `joint_interaction` | `(L1 - L0) * (R1 - R0)` |
+
+Their sum is exactly `net_inner_rows = L1 * R1 - L0 * R0` **for this key**,
+not the overall inner-join delta. For `old` above, `4 * 3` drops to `0 * 0`:
+the terms are `-12`, `-12` and `+12`, for `-12` total, even though the
+whole join's net change is zero. The baseline is an arithmetic reference point;
+these terms do not attribute cause or identify individual changed rows.
+
+Pass one JSON array in normalized key order, with one string (including exact
+leading zeros or spaces) or JSON `null` per key column. Select a key that
+matches in at least one snapshot. `null` components can match only under
+`--nulls match`. The key does not need to be among the top changes, and its
+inner-row delta can be zero. The option prints that selected key and its
+counts, and the key may also be visible in shell history. It leaves ordinary
+reports and rankings unchanged when omitted. In Python, use
+`compare(..., explain_inner_key=["old"])`.
+
 ## Specify the key and null semantics
 
 ```sh

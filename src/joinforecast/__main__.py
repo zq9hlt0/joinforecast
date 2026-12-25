@@ -81,6 +81,11 @@ def _main(argv=None):
         "--comparison-top", type=int, help="Show N changed keys in comparison; discloses values"
     )
     parser.add_argument(
+        "--explain-inner-key",
+        action="append",
+        help="Explain inner-row delta for one normalized key as a JSON array; discloses values",
+    )
+    parser.add_argument(
         "--unmatched-top",
         type=int,
         help="Include top unmatched key groups per side; discloses key values",
@@ -108,6 +113,18 @@ def _main(argv=None):
                 raise InputError("--comparison-top requires both baseline CSVs")
             if args.comparison_top < 0:
                 raise InputError("--comparison-top must be nonnegative")
+        explain_inner_key = None
+        if args.explain_inner_key is not None:
+            if args.baseline_left is None:
+                raise InputError("--explain-inner-key requires both baseline CSVs")
+            if len(args.explain_inner_key) != 1:
+                raise InputError("--explain-inner-key must be supplied at most once")
+            try:
+                explain_inner_key = json.loads(args.explain_inner_key[0])
+            except (ValueError, RecursionError) as error:
+                raise InputError("--explain-inner-key requires a JSON array") from error
+            if not isinstance(explain_inner_key, list):
+                raise InputError("--explain-inner-key requires a JSON array")
         if args.temp_dir is not None and args.storage != "sqlite":
             raise InputError("--temp-dir requires --storage sqlite")
         with ExitStack() as stack:
@@ -150,6 +167,7 @@ def _main(argv=None):
                     right,
                     nulls=args.nulls,
                     top=args.comparison_top or 0,
+                    explain_inner_key=explain_inner_key,
                 )
         result["csv_null_values"] = list(options["null_values"])
         result["delimiter"] = args.delimiter
